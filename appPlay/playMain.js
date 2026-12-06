@@ -10,7 +10,7 @@ main();
 // The wake lock sentinel.
 let wakeLock = null;
 let beatFilterMode = 0; // 0 = all, 1 = even, 2 = odd
-let silentBeatVolume = 0; // 0 = silent, 1 = 6%, 2 = 3%
+let silentBeatVolume = 1; // 0 = silent, 1 = 16% drums/8% spoken (default), 2 = 8% drums/4% spoken
 let lastUtterance = null;
 
 // Function that attempts to request a screen wake lock.
@@ -102,7 +102,7 @@ function main() {
   const silentBeatVolumeElt = document.getElementById('silent-beat-volume');
   silentBeatVolumeElt.onclick = _ => {
       silentBeatVolume = (silentBeatVolume + 1) % 3;
-      const modes = ['Silent Beats', '2% Volume', '1% Volume'];
+      const modes = ['Silent Beats', '16%/8% Volume', '8%/4% Volume'];
       silentBeatVolumeElt.textContent = modes[silentBeatVolume];
       if (playingIntervalId) {
         restart();
@@ -160,7 +160,7 @@ function main() {
             // Play filtered beats at reduced volume (spoken)
             lastUtterance = new SpeechSynthesisUtterance(`${currBeat + 1}`);
             lastUtterance.rate = utteranceRate;
-            lastUtterance.volume = silentBeatVolume === 1 ? 0.02 : 0.01;
+            lastUtterance.volume = silentBeatVolume === 1 ? 0.08 : 0.04;
             lastUtterance.voice = getLocales()[spokenStyleIdx - 1].voice;
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(lastUtterance);
@@ -176,7 +176,7 @@ function main() {
             // Play filtered beats at reduced volume
             getEvts(currBeat, beatsPerBar).forEach(evt => {
               evt.channelNum = 0;
-              evt.velocity = Math.round(evt.velocity * (silentBeatVolume === 1 ? 0.20 : 0.10));
+              evt.velocity = Math.round(evt.velocity * (silentBeatVolume === 1 ? 0.16 : 0.08));
               musicalSound.execute(new NoteOnEvt(evt));
             });
           }
