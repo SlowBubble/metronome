@@ -10,6 +10,8 @@ main();
 // The wake lock sentinel.
 let wakeLock = null;
 let beatFilterMode = 0; // 0 = all, 1 = even, 2 = odd
+let silentBeatVolume = 0; // 0 = silent, 1 = 6%, 2 = 3%
+let lastUtterance = null;
 
 // Function that attempts to request a screen wake lock.
 const requestWakeLock = async () => {
@@ -38,7 +40,7 @@ function main() {
   let beatsPerBar = 4;
   let currBeat = 0;
   let playingIntervalId = null;
-  let beatsPerMin = 90;
+  let beatsPerMin = 80;
   let spokenStyleIdx = 0;
   let utteranceRate = 0.9;
   document.getElementById('change-beat-style').onclick = evt => {
@@ -97,6 +99,15 @@ function main() {
         restart();
       }
   }
+  const silentBeatVolumeElt = document.getElementById('silent-beat-volume');
+  silentBeatVolumeElt.onclick = _ => {
+      silentBeatVolume = (silentBeatVolume + 1) % 3;
+      const modes = ['Silent Beats', '2% Volume', '1% Volume'];
+      silentBeatVolumeElt.textContent = modes[silentBeatVolume];
+      if (playingIntervalId) {
+        restart();
+      }
+  }
   const playToggleElt = document.getElementById('play-toggle');
   playToggleElt.onclick = _ => {
       if (playingIntervalId) {
@@ -138,19 +149,34 @@ function main() {
           (beatFilterMode === 1 && beatNum % 2 === 0) ||
           (beatFilterMode === 2 && beatNum % 2 !== 0);
         
-        if (shouldPlayBeat) {
-          if (spokenStyleIdx > 0) {
-            if (window.speechSynthesis.speaking) {
-              utteranceRate += 0.1;
-              console.log('Utterance rate is too low. Increased to', utteranceRate);
-            }
-            let utterance = new SpeechSynthesisUtterance(`${currBeat + 1}`);
-            utterance.rate = utteranceRate;
-            utterance.voice = getLocales()[spokenStyleIdx - 1].voice;
-            window.speechSynthesis.speak(utterance);
-          } else {
+        if (spokenStyleIdx > 0) {
+          if (shouldPlayBeat) {
+            lastUtterance = new SpeechSynthesisUtterance(`${currBeat + 1}`);
+            lastUtterance.rate = utteranceRate;
+            lastUtterance.voice = getLocales()[spokenStyleIdx - 1].voice;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(lastUtterance);
+          } else if (silentBeatVolume > 0) {
+            // Play filtered beats at reduced volume (spoken)
+            lastUtterance = new SpeechSynthesisUtterance(`${currBeat + 1}`);
+            lastUtterance.rate = utteranceRate;
+            lastUtterance.volume = silentBeatVolume === 1 ? 0.02 : 0.01;
+            lastUtterance.voice = getLocales()[spokenStyleIdx - 1].voice;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(lastUtterance);
+          }
+        } else {
+          // Drum mode
+          if (shouldPlayBeat) {
             getEvts(currBeat, beatsPerBar).forEach(evt => {
               evt.channelNum = 0;
+              musicalSound.execute(new NoteOnEvt(evt));
+            });
+          } else if (silentBeatVolume > 0) {
+            // Play filtered beats at reduced volume
+            getEvts(currBeat, beatsPerBar).forEach(evt => {
+              evt.channelNum = 0;
+              evt.velocity = Math.round(evt.velocity * (silentBeatVolume === 1 ? 0.20 : 0.10));
               musicalSound.execute(new NoteOnEvt(evt));
             });
           }
