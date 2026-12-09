@@ -142,9 +142,7 @@ function main() {
         instrumentName: sound.instruments.synth_drum,
       }]);
 
-      if (spokenStyleIdx > 0) {
-        requestWakeLock();
-      }
+      requestWakeLock();
 
       playingIntervalId = window.setInterval(_ => {
         const beatNum = currBeat + 1;
