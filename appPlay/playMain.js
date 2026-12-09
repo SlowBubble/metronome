@@ -9,8 +9,8 @@ main();
 
 // The wake lock sentinel.
 let wakeLock = null;
-let beatFilterMode = 0; // 0 = all, 1 = even, 2 = odd
-let silentBeatVolume = 1; // 0 = silent, 1 = 16% drums/12% spoken (default), 2 = 8% drums/6% spoken
+let beatFilterMode = 1; // 0 = all, 1 = even (default)
+let silentBeatVolume = 0; // 0 = silent (default), 1 = 16% drums/12% spoken, 2 = 8% drums/6% spoken
 let lastUtterance = null;
 
 // Function that attempts to request a screen wake lock.
@@ -40,7 +40,7 @@ function main() {
   let beatsPerBar = 4;
   let currBeat = 0;
   let playingIntervalId = null;
-  let beatsPerMin = 80;
+  let beatsPerMin = 100;
   let spokenStyleIdx = 0;
   let utteranceRate = 0.9;
   document.getElementById('change-beat-style').onclick = evt => {
@@ -55,6 +55,7 @@ function main() {
     }
   }
   const incrBpmElt = document.getElementById('incr-bpm');
+  incrBpmElt.textContent = `${beatsPerMin} BPM`;
   document.getElementById('incr-bpm').onclick = _ => {
       beatsPerMin += 10;
       incrBpmElt.textContent = `${beatsPerMin} BPM`;
@@ -73,6 +74,7 @@ function main() {
       }
   }
   const incrBeatsElt = document.getElementById('incr-beats');
+  incrBeatsElt.textContent = `${beatsPerBar} beats`;
   incrBeatsElt.onclick = _ => {
       beatsPerBar += 1;
       incrBeatsElt.textContent = `${beatsPerBar} beats`;
@@ -91,16 +93,17 @@ function main() {
       }
   }
   const beatFilterElt = document.getElementById('beat-filter');
+  beatFilterElt.textContent = 'Even Beats';
   beatFilterElt.onclick = _ => {
-      beatFilterMode = (beatFilterMode + 1) % 3;
-      const modes = ['All Beats', 'Even Beats', 'Odd Beats'];
+      beatFilterMode = (beatFilterMode + 1) % 2;
+      const modes = ['All Beats', 'Even Beats'];
       beatFilterElt.textContent = modes[beatFilterMode];
       if (playingIntervalId) {
         restart();
       }
   }
   const silentBeatVolumeElt = document.getElementById('silent-beat-volume');
-  silentBeatVolumeElt.textContent = '16%/12% Volume';
+  silentBeatVolumeElt.textContent = 'Silent Beats';
   silentBeatVolumeElt.onclick = _ => {
       silentBeatVolume = (silentBeatVolume + 1) % 3;
       const modes = ['Silent Beats', '16%/12% Volume', '8%/6% Volume'];
@@ -147,8 +150,7 @@ function main() {
         const beatNum = currBeat + 1;
         const shouldPlayBeat = 
           (beatFilterMode === 0) || 
-          (beatFilterMode === 1 && beatNum % 2 === 0) ||
-          (beatFilterMode === 2 && beatNum % 2 !== 0);
+          (beatFilterMode === 1 && beatNum % 2 === 0);
         
         if (spokenStyleIdx > 0) {
           if (shouldPlayBeat) {
